@@ -1,0 +1,31 @@
+# Local development database.
+#   npm run db:up    -> start MariaDB in the background
+#   npm run db:down  -> stop it (data is kept in the named volume)
+# The defaults below match server/.env.example. To change credentials, set the same DB_* variables
+# in a root .env file (read by Docker Compose) and in server/.env (read by the API).
+name: furniture-factory
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: furniture-factory-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-furniture_factory}
+      MARIADB_USER: ${DB_USER:-furniture}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-furniture}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  # Survives `docker compose down`; removed only with `docker compose down -v` (npm run db:destroy).
+  db_data:
